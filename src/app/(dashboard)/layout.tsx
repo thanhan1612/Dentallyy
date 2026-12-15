@@ -8,6 +8,8 @@ import { useSidebar } from "@/contexts/sidebar-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const { isOpen, isMobile } = useSidebar();
@@ -51,6 +53,19 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading || !isAuthenticated) {
+    return <LoadingScreen />;
+  }
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-background overflow-hidden">

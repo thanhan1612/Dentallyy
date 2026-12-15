@@ -1,6 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import type { ClinicStats } from "@/utils/build-clinic-stats";
+import { SESSION_COOKIE } from "@/lib/auth/session";
+import { rateLimit } from "@/lib/server/rate-limit";
+import { verifyAppwriteJwt } from "@/lib/server/verify-appwrite-session";
 
 // Runs on the server only — OPENAI_API_KEY never reaches the browser.
 export const runtime = "nodejs";
@@ -15,8 +18,27 @@ export interface AnalysisResponse {
 }
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const USER_LIMIT = 8;
+const GLOBAL_LIMIT = 40;
+const WINDOW_MS = 10 * 60 * 1000;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const jwt = request.cookies.get(SESSION_COOKIE)?.value;
+  const session = jwt ? await verifyAppwriteJwt(jwt) : { status: "invalid" as const };
+  if (session.status !== "ok") {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  const perUser = rateLimit(`ai:${session.user.id}`, USER_LIMIT, WINDOW_MS);
+  const acrossUsers = rateLimit("ai:global", GLOBAL_LIMIT, WINDOW_MS);
+  const limited = !perUser.ok ? perUser : !acrossUsers.ok ? acrossUsers : null;
+  if (limited) {
+    return NextResponse.json(
+      { error: "Too many analysis requests. Try again later." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } }
+    );
+  }
+
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "OPENAI_API_KEY is not configured on the server" }, { status: 500 });
@@ -76,8 +98,10 @@ Trả về JSON đúng dạng: {"summary":{"PatientGrowth":"","OptimiseSchedule"
       },
     };
     return NextResponse.json(result);
-  } catch (error: any) {
-    console.error("AI analysis failed:", error?.status, error?.message);
+  } catch (error: unknown) {
+    const status = typeof error === "object" && error && "status" in error ? (error as { status?: unknown }).status : undefined;
+    const message = error instanceof Error ? error.message : undefined;
+    console.error("AI analysis failed:", status, message);
     return NextResponse.json({ error: "Failed to analyze data" }, { status: 502 });
   }
 }

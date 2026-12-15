@@ -17,15 +17,21 @@ import { FormField } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { authService } from "@/api/auth";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { account } from "@/appwrite-config/appwrite.config";
+import { safeNextPath } from "@/lib/auth/session";
 
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
-  const { login } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
+  const { login, isAuthenticated, isLoading } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    router.replace(next);
+  }, [isAuthenticated, isLoading, router]);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -38,29 +44,21 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     setError("");
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
-      let sessions;
       try {
-        sessions = await account.getSession("current");
-      } catch (err: any) {}
-      
-      if (sessions?.$id) {
-        await login(sessions.$id);
-        router.replace("/");
-      } else {
-        const response = await account.createEmailPasswordSession(
-          data.email,
-          data.password
-        );
-        await login(response?.$id);
-        router.replace("/");
+        await account.get();
+      } catch {
+        await account.createEmailPasswordSession(data.email, data.password);
       }
-    } catch (err: any) {
+      await login();
+      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+      router.replace(next);
+    } catch {
       setError("Email hoặc mật khẩu không đúng");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -126,8 +124,8 @@ export default function LoginPage() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Đang đăng nhập..." : "Đăng nhập"}
+            <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
+              {isSubmitting ? "Đang đăng nhập..." : isLoading ? "Đang kiểm tra phiên..." : "Đăng nhập"}
             </Button>
           </form>
         </Form>

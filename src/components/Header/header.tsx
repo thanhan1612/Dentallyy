@@ -22,12 +22,11 @@ export function DashboardHeader() {
 
   const activeLogout = async () => {
     try {
-      // Navigate first
-      router.replace("/login");
-      // Then perform logout
       await logout();
+      router.replace("/login");
     } catch (error) {
       console.error("Logout failed:", error);
+      router.replace("/login");
     }
   }
 

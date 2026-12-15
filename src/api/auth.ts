@@ -1,5 +1,4 @@
 import { database } from "@/appwrite-config/appwrite.config";
-import axiosInstance from "./axios";
 
 export const authService = {
   fetchBranchDocuments: async(): Promise<any> => {

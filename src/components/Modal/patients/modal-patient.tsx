@@ -105,7 +105,7 @@ const CustomCalendar = ({ selected, onSelect, disabled }: any) => {
 export function ModalPatient() {
   const { closeModal, modalData } = useModal();
   const { user } = useAuth();
-  const [selectedBranch, setSelectedBranch] = useState<any>(null);
+  const [_selectedBranch, setSelectedBranch] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const useBranchDocuments = () => {

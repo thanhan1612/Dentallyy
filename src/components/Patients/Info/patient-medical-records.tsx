@@ -6,11 +6,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { AlertCircle, FileText, Plus, Edit, Save } from "lucide-react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { treatmentService } from "@/api/treatment"
+import { useQueryClient } from "@tanstack/react-query"
 import { formatDateToDisplay } from "@/utils/date-utils"
 import { patientsService } from "@/api/patients"
-import { LoadingScreen } from "@/components/LoadingScreen/loading-screen"
 
 interface PatientMedicalRecordsProps {
   patient: any

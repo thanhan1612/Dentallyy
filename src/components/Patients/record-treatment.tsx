@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -140,7 +140,7 @@ export function RecordTreatments({ record }: RecordTreatmentsProps) {
         payload
       );
     } else {
-      const treatmentCode = treatments?.total
+      const treatmentCode = treatments?.highestCode
       
       const newTreatmentCode = generateNextCode({
         prefix: "T",

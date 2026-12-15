@@ -1,7 +1,4 @@
 import { StatCard } from "../StatCard/stat-card";
-import { useAuth } from "@/contexts/AuthContext";
-import { patientsService } from "@/api/patients";
-import { useQuery } from "@tanstack/react-query";
 import { Clock4, Calendar, CircleCheckBig, DollarSign } from "lucide-react"
 export function DashboardHeaderTreatment({ data }: { data: any }) {
     const statCard = [

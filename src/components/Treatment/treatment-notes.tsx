@@ -26,7 +26,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { treatmentService } from "@/api/treatment"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { formatDateToDisplay } from "@/utils/date-utils"
 import { LoadingScreen } from "@/components/LoadingScreen/loading-screen"
 import { v4 as uuidv4 } from 'uuid'

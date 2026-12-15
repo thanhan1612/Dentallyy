@@ -1,32 +1,29 @@
-import { employeeService } from "@/api/employee";
-import { TableAction } from "@/components/Table/table-actions";
+"use client";
+
+import { TableAction, TableActions } from "@/components/Table/table-actions";
 import { Edit, PencilLine, Power } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { doctorService } from "@/api/doctors";
 
-export const getActionStaffTable = () => {
+export const useStaffTableActions = () => {
   const queryClient = useQueryClient();
 
-  const handleActiveAccount = async (data: any) => {
+  const handleActiveAccount = async (data: { $id?: string }) => {
+    if (!data?.$id) return;
     try {
-      const payload = {
-        active: true,
-      }
-      await doctorService.updateDoctorDocuments(data?.$id, payload);
+      await doctorService.updateDoctorDocuments(data.$id, { active: true });
       queryClient.invalidateQueries({ queryKey: ["employees"] });
-    } catch (error) {
+    } catch {
       throw new Error("Có lỗi xảy ra khi kích hoạt tài khoản");
     }
   };
 
-  const handleDeactivateAccount = async (data: any) => {
+  const handleDeactivateAccount = async (data: { $id?: string }) => {
+    if (!data?.$id) return;
     try {
-        const payload = {
-        active: false,
-      }
-      await doctorService.updateDoctorDocuments(data?.$id, payload);
+      await doctorService.updateDoctorDocuments(data.$id, { active: false });
       queryClient.invalidateQueries({ queryKey: ["employees"] });
-    } catch (error) {
+    } catch {
       throw new Error("Có lỗi xảy ra khi đóng tài khoản");
     }
   };
@@ -36,15 +33,15 @@ export const getActionStaffTable = () => {
       label: "Kích hoạt tài khoản",
       icon: <Power className="h-4 w-4" />,
       actionType: "basic",
-      onClick: (data: any) => handleActiveAccount(data),
-      className: (data: any) => data.active === true ? "hidden" : "",
+      onClick: (data) => handleActiveAccount(data),
+      className: (data) => (data.active === true ? "hidden" : ""),
     },
     {
       label: "Đóng tài khoản",
       icon: <Power className="h-4 w-4" />,
       actionType: "basic",
-      onClick: (data: any) => handleDeactivateAccount(data),
-      className: (data: any) => data.active === false ? "hidden" : "",
+      onClick: (data) => handleDeactivateAccount(data),
+      className: (data) => (data.active === false ? "hidden" : ""),
     },
     {
       label: "Chỉnh sửa",
@@ -65,3 +62,8 @@ export const getActionStaffTable = () => {
   ];
   return staffTableActions;
 };
+
+export function StaffRowActions({ data }: { data: { $id?: string; active?: boolean } }) {
+  const actions = useStaffTableActions();
+  return <TableActions data={data} actions={actions} />;
+}

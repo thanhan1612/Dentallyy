@@ -15,7 +15,6 @@ import {
   User,
   Phone,
   Home,
-  Upload,
   UserCog,
   Building2,
   Briefcase,
@@ -37,24 +36,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
-import { employeeService } from "@/api/employee";
 import { doctorService } from "@/api/doctors";
 import { useEmployeeStore } from "@/store/employee-store";
 import { authService } from "@/api/auth";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { useEffect, useState } from "react";
+
+
 import { useModal } from "@/contexts/modal-context";
-import { uploadAttachment } from "@/api/attrachment";
 import { getRole } from "@/table-setting/columns";
 import { ROLES } from "@/constants/categories";
 
@@ -84,8 +74,7 @@ export default function Step2PersonalInfo({
   onBack,
 }: Step2PersonalInfoProps) {
   const { user } = useAuth();
-  const isSuperAdmin = user?.labels.includes("SADMIN");
-  const isBranchAdmin = user?.labels.includes("BADMIN");
+  const isSuperAdmin = user?.labels?.includes("SADMIN");
   const accountInfo = useEmployeeStore((state) => state.accountInfo);
   const setPendingEmployee = useEmployeeStore(
     (state) => state.setPendingEmployee

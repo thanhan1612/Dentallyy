@@ -1,5 +1,6 @@
 import { database } from "@/appwrite-config/appwrite.config";
 import { ID, Query } from "appwrite";
+import { countedDocuments } from "@/lib/lists/counted-documents";
 
 export const patientsService = {
   getPatientById: async (id: string) => {
@@ -64,7 +65,7 @@ export const patientsService = {
     status?: string,
   ) => {
     try {
-      let queries = [
+      const queries = [
         Query.limit(limit || 20), 
         Query.offset(offset || 0), 
         Query.orderDesc("$updatedAt"), 
@@ -93,27 +94,19 @@ export const patientsService = {
         queries.push(Query.equal(query.fieldId, query.value));
       }
 
-      // Execute queries in parallel
       const [documentsResponse, highestCode] = await Promise.all([
         database.listDocuments(
           process.env.NEXT_PUBLIC_DATABASE_ID!,
           process.env.NEXT_PUBLIC_PATIENTS_COLLECTION!,
           queries
         ),
-        // Only fetch highest code if needed (e.g., for new patient creation)
-        offset === 0 ? patientsService.getHighestPatientCode() : Promise.resolve(0)
+        patientsService.getHighestPatientCode()
       ]);
 
-      return {
-        data: documentsResponse.documents,
-        total: highestCode
-      };
+      return countedDocuments(documentsResponse.documents, documentsResponse.total, highestCode);
     } catch (error) {
       console.error("Error fetching patient documents:", error);
-      return {
-        data: [],
-        total: 0
-      };
+      return countedDocuments([], 0, 0);
     }
   },
   getTotalPatientDocuments: async (
@@ -125,7 +118,7 @@ export const patientsService = {
 ) => {
   try {
     
-    let baseQueries = [
+    const baseQueries = [
       Query.orderDesc("$updatedAt"), 
       Query.equal("isDeleted", false)
     ];
@@ -155,7 +148,7 @@ export const patientsService = {
     ];
     
 
-    const [documentsResponse, totalCount] = await Promise.all([
+    const [documentsResponse, highestCode] = await Promise.all([
       database.listDocuments(
         process.env.NEXT_PUBLIC_DATABASE_ID!,
         process.env.NEXT_PUBLIC_PATIENTS_COLLECTION!,
@@ -164,16 +157,10 @@ export const patientsService = {
       patientsService.getHighestPatientCode()
     ]);
 
-    return {
-      data: documentsResponse.documents,
-      total: totalCount
-    };
+    return countedDocuments(documentsResponse.documents, documentsResponse.total, highestCode);
   } catch (error) {
     console.error("Error fetching patient documents:", error);
-    return {
-      data: [],
-      total: 0
-    };
+    return countedDocuments([], 0, 0);
   }
 },
 };

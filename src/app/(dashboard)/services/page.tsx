@@ -2,7 +2,6 @@
 
 import { serviceService } from "@/api/service";
 import ProtectedLayout from "@/app/(protected)/layout";
-import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import { PageContainer } from "@/components/PageContainer/page-container";
 import { DataTable } from "@/components/Table/table-data";
 import { serviceColumns } from "@/table-setting/columns";

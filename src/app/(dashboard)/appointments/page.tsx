@@ -4,12 +4,10 @@ import { AppointmentCalendar } from "@/components/Appointment/appointment-calend
 import { AppointmentList } from "@/components/Appointment/appointment-list";
 import { PageContainer } from "@/components/PageContainer/page-container";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
 import { ModalType } from "@/types/modal";
-import { patientsService } from "@/api/patients";
 import { useModal } from "@/contexts/modal-context";
 import { useAuth } from "@/contexts/AuthContext";
-import { doctorService } from "@/api/doctors";
 import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import { useQuery } from '@tanstack/react-query';
 import ProtectedLayout from "@/app/(protected)/layout";

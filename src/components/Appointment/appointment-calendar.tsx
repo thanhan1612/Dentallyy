@@ -7,6 +7,7 @@ import { Clock } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatDateToDB, formatDateFull } from "@/utils/date-utils";
 import { getStatusText } from "@/utils/status-text";
+import Link from "next/link";
 export function AppointmentCalendar({ data }: { data: any[] }) {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [appointments, setAppointments] = useState<any[]>([]);
@@ -103,7 +104,12 @@ export function AppointmentCalendar({ data }: { data: any[] }) {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-4">{getStatusText(appointment?.status)}</div>
+                <div className="flex flex-col items-end gap-2">
+                  <div>{getStatusText(appointment?.status)}</div>
+                  <Link href={`/appointments/${appointment?.$id}`} className="text-sm text-primary hover:underline">
+                    Chi tiết
+                  </Link>
+                </div>
               </div>
             ))
           ) : (

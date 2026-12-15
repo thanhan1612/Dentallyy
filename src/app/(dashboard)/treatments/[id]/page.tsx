@@ -1,7 +1,7 @@
 "use client"
 
-import { Suspense, useEffect, useState } from "react"
-import { notFound, useParams } from "next/navigation"
+import { Suspense } from "react"
+import { useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TreatmentHeader } from "@/components/Treatment/treatment-header"

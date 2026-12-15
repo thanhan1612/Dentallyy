@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Mail, Lock } from "lucide-react";
 import { useEmployeeStore } from "@/store/employee-store";
 import { useEffect } from "react";
-import { useModal } from "@/contexts/modal-context";
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -28,8 +27,7 @@ interface Step1AccountProps {
 export default function Step1Account({ onNext }: Step1AccountProps) {
   const accountInfo = useEmployeeStore((state) => state.accountInfo);
   const setAccountInfo = useEmployeeStore((state) => state.setAccountInfo);
-  const { modalData } = useModal();
-  
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {

@@ -46,7 +46,7 @@ export function ProfileSettings() {
     defaultValues,
   })
 
-  function onSubmit(data: ProfileFormValues) {
+  function onSubmit(_data: ProfileFormValues) {
     setIsLoading(true)
     // Trong thực tế, gửi dữ liệu đến API
     setTimeout(() => {

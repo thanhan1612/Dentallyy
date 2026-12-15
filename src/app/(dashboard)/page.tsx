@@ -1,11 +1,9 @@
 "use client";
 
 import { PageContainer } from "@/components/PageContainer/page-container";
-import { StatCard } from "@/components/StatCard/stat-card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import { User } from "lucide-react";
 import { DashboardHeader } from "@/components/Dashboard/dashboard-header";
 import { useQuery } from "@tanstack/react-query";
 import { patientsService } from "@/api/patients";
@@ -15,10 +13,8 @@ import { inventoryService } from "@/api/inventory";
 import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import { DashboardChart } from "@/components/Dashboard/dashboard-chart";
 import { DashboardAiInsights } from "@/components/Dashboard/dashboard-ai-analyze";
-import { DashboardRecentAppointment } from "@/components/Dashboard/dashboard-recent-appointment";
 import ProtectedLayout from "../(protected)/layout";
 import { getRoleFromLabels } from "@/utils/role-from-label";
-import { formatMoneyShort } from "@/utils/money-short";
 import { analyzeData } from "@/api/openai";
 import { buildClinicStats, isLowStock } from "@/utils/build-clinic-stats";
 
@@ -131,20 +127,6 @@ export default function DashboardPage() {
   if (userRole === "doctor" || userRole === "staff") {
     return <LoadingScreen />;
   }
-
-  const filter =
-    user?.branchId && user?.role !== "SUPER_ADMIN"
-      ? encodeURIComponent(
-          JSON.stringify({
-            conjunction: "and",
-            filterSet: [
-              { fieldId: "branch", operator: "is", value: user?.branchId },
-            ],
-          })
-        )
-      : undefined;
-    
- 
 
   const compareTotalPatientsBetweenMonth = (data: any) => {
     const currentMonth = new Date().getMonth();

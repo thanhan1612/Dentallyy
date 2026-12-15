@@ -16,7 +16,7 @@ interface PatientSelectProps {
   disabled?: boolean;
 }
 
-export function PatientSelect({ field, form, setSelectedPatient, disabled }: PatientSelectProps) {
+export function PatientSelect({ field, setSelectedPatient, disabled }: PatientSelectProps) {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [allPatients, setAllPatients] = useState<any[]>([]);
@@ -39,7 +39,7 @@ export function PatientSelect({ field, form, setSelectedPatient, disabled }: Pat
     setPage(1);
   }, [debouncedSearch]);
 
-  const { data: patients, isLoading: isLoadingPatients } = useQuery({
+  const { isLoading: isLoadingPatients } = useQuery({
     queryKey: ["patient-documents", page, debouncedSearch],
     queryFn: async () => {
       setIsLoadingMore(true);

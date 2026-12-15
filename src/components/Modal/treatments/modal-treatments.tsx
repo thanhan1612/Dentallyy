@@ -32,7 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { treatmentSchema, TreatmentFormData } from "@/utils/validations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import { doctorService } from "@/api/doctors";
 import { useModal } from "@/contexts/modal-context";
@@ -46,31 +46,24 @@ import { paymentService } from "@/api/payment";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { authService } from "@/api/auth";
 import { getRoleFromLabels } from "@/utils/role-from-label";
-import { PatientSection } from "../appointments/components/PatientSection";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Check } from "lucide-react";
-import InfiniteScroll from "react-infinite-scroll-component";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Table, TableHeader, TableBody, TableCell, TableRow, TableHead } from "@/components/ui/table";
 import { PatientSelect } from "./components/PatientSelect";
 import { PrescriptionList } from "./components/PrescriptionList";
 
 export function ModalTreatments() {
   const { user } = useAuth();
-  const [selectedBranch, setSelectedBranch] = useState<any>();
+  const [_selectedBranch, setSelectedBranch] = useState<any>();
   const [selectedPatient, setSelectedPatient] = useState<any>();
-  const [selectedDoctor, setSelectedDoctor] = useState<any>();
+  const [_selectedDoctor, setSelectedDoctor] = useState<any>();
   const [selectedService, setSelectedService] = useState<any>();
   const { modalData, closeModal } = useModal();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [_hasMore, setHasMore] = useState(true);
   const [allPatients, setAllPatients] = useState<any[]>([]);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [, setIsLoadingMore] = useState(false);
+  const [searchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [, setPopoverOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<string>("schedule");
 
   // Debounce search
@@ -152,12 +145,6 @@ export function ModalTreatments() {
     });
   };
 
-  const fetchMorePatients = useCallback(() => {
-    if (!isLoadingMore) {
-      setPage((prev) => prev + 1);
-    }
-  }, [isLoadingMore]);
-
   const useGetDoctors = () => {
     return useQuery({
       queryKey: ["doctors"],
@@ -185,7 +172,7 @@ export function ModalTreatments() {
   const { data: treatments, isLoading: isLoadingTreatments } =
     useGetTreatmentsById(modalData?.treatment?.$id);
 
-  const { data: patients, isLoading: isLoadingPatients } = useGetPatients();
+  const { isLoading: isLoadingPatients } = useGetPatients();
 
   const { data: doctors, isLoading: isLoadingDoctors } = useGetDoctors();
 
@@ -290,12 +277,6 @@ export function ModalTreatments() {
     form.setValue("branchId", branchId);
   };
 
-  const onPatientChange = (patientId: string) => {
-    const patient = allPatients?.find((p: any) => p?.$id === patientId);
-    setSelectedPatient(patient);
-    form.setValue("patientId", patientId);
-  };
-
   const onDoctorChange = (doctorId: string) => {
     const doctor = doctors?.data?.find((d: any) => d?.$id === doctorId);
     setSelectedDoctor(doctor);
@@ -340,7 +321,7 @@ export function ModalTreatments() {
 
           // Get existing payments to generate next invoice number
           const existingPayments = await paymentService.getPaymentDocuments();
-          const existingInvoiceNums = existingPayments.total;
+          const existingInvoiceNums = existingPayments.highestCode;
           const invoiceNum = generateNextCode({
             prefix: "PAY",
             length: 2,
@@ -366,7 +347,7 @@ export function ModalTreatments() {
         // Create new treatment
         const existingTreatments =
           await treatmentService.getTreatmentDocuments();
-        const existingCodes = existingTreatments.total;
+        const existingCodes = existingTreatments.highestCode;
         const treatmentCode = generateNextCode({
           prefix: "T",
           length: 3,

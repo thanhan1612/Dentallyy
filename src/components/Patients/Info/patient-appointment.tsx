@@ -35,7 +35,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -60,6 +59,12 @@ import { generateNextCode } from "@/utils/generate-code";
 import { timeSlots } from "@/components/Modal/appointments/modal-appointments";
 import { useAuth } from "@/contexts/AuthContext";
 import { getRoleFromLabels } from "@/utils/role-from-label";
+import {
+  appointmentToInterval,
+  DEFAULT_APPOINTMENT_MINUTES,
+  findConflictingAppointments,
+} from "@/lib/appointments/overlap";
+import { requestServerConflictCheck } from "@/lib/appointments/request-conflict-check";
 
 interface PatientAppointmentsProps {
   patient: any;
@@ -67,7 +72,6 @@ interface PatientAppointmentsProps {
 
 export function PatientAppointments({ patient }: PatientAppointmentsProps) {
   const { user } = useAuth();
-  const [date, setDate] = useState<Date | undefined>(new Date());
   const [showNewAppointmentDialog, setShowNewAppointmentDialog] =
     useState(false);
   const form = useForm<AppointmentDialogFormData>({
@@ -85,14 +89,21 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
   const isBranchAdmin = userRole === "branch_admin";
   const isDoctor = userRole === "doctor";
 
-  const { data: allAppointments } = useQuery({
-    queryKey: ["all-appointments"],
-    queryFn: () => appointmentService.fetchAppointmentDocuments(),
-  });
+  const doctorId = form.watch("doctorId");
+  const appointmentDate = form.watch("appointmentDate");
+  const serviceId = form.watch("serviceId");
+  const scheduleDate = appointmentDate ? dayjs(appointmentDate).format("YYYY-MM-DD") : "";
 
   const { data: services } = useQuery({
     queryKey: ["services"],
-    queryFn: () => serviceService.getServiceDocuments(),
+    queryFn: () => serviceService.getServiceDocuments(undefined, 100),
+  });
+  const serviceList = services?.data ?? [];
+
+  const { data: dayAppointments = [] } = useQuery({
+    queryKey: ["appointment-conflicts", doctorId, scheduleDate],
+    queryFn: () => appointmentService.fetchAppointmentsForSchedule(doctorId, scheduleDate),
+    enabled: Boolean(doctorId && scheduleDate),
   });
 
   const { data: doctors } = useQuery({
@@ -108,9 +119,9 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
     },
   });
 
-  const getDuration = (serviceId: string) => {
-    const service = services?.find(
-      (service: any) => service?.$id === serviceId
+  const getDuration = (id: string) => {
+    const service = serviceList.find(
+      (item: { $id?: string; duration?: number | string }) => item?.$id === id
     );
     return service?.duration;
   };
@@ -123,8 +134,9 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
   };
 
   const onSubmit = async (data: AppointmentDialogFormData) => {
-    const lastAppointmentCode = allAppointments?.data?.map(
-      (appointment: any) => appointment?.appointment_code
+    const existingAppointments = await appointmentService.fetchAppointmentDocuments(undefined, 200);
+    const lastAppointmentCode = existingAppointments?.data?.map((appointment) =>
+      String(appointment.appointment_code ?? "")
     );
     const newAppointmentCode = generateNextCode({
       prefix: "APP",
@@ -132,8 +144,32 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
       existingCodes: lastAppointmentCode || [],
     });
 
-    // Find the selected time slot
     const selectedTimeSlot = timeSlots.find(slot => slot.id === data.appointmentTime);
+    const dateStr = dayjs(data.appointmentDate).format("YYYY-MM-DD");
+    const duration = Number(getDuration(data.serviceId)) || DEFAULT_APPOINTMENT_MINUTES;
+    if (selectedTimeSlot && data.doctorId) {
+      const fresh = await appointmentService.fetchAppointmentsForSchedule(data.doctorId, dateStr);
+      const localConflict = findConflictingAppointments(
+        selectedTimeSlot.time,
+        duration,
+        fresh.map(appointmentToInterval)
+      );
+      const serverCheck = localConflict.length
+        ? "conflict"
+        : await requestServerConflictCheck({
+            doctorId: data.doctorId,
+            date: dateStr,
+            time: selectedTimeSlot.time,
+            durationMinutes: duration,
+          });
+      if (localConflict.length > 0 || serverCheck === "conflict") {
+        form.setError("appointmentTime", {
+          type: "manual",
+          message: "Khung giờ này trùng lịch hẹn khác của bác sĩ.",
+        });
+        return;
+      }
+    }
 
     try {
       const payload = {
@@ -158,29 +194,13 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
     }
   };
 
-  const getBookedTimeSlots = (selectedDate: Date, doctorId: string) => {
-    if (!allAppointments) return [];
-
-    return allAppointments?.data?.filter((appointment: any) => {
-        const appointmentDate = dayjs(
-          appointment?.appointment_date
-        ).format("YYYY-MM-DD");
-        const formattedSelectedDate = dayjs(selectedDate).format("YYYY-MM-DD");
-        return (
-          appointmentDate === formattedSelectedDate &&
-          appointment?.staffManagement?.$id === doctorId
-        );
-      })
-      .map((appointment: any) => appointment?.appointment_time?.$id);
-  };
-
-  const isTimeSlotBooked = (
-    timeSlotId: string,
-    selectedDate: Date,
-    doctorId: string
-  ) => {
-    const bookedSlots = getBookedTimeSlots(selectedDate, doctorId);
-    return bookedSlots.includes(timeSlotId);
+  const isTimeSlotBooked = (time: string) => {
+    const duration = Number(getDuration(serviceId)) || DEFAULT_APPOINTMENT_MINUTES;
+    return findConflictingAppointments(
+      time,
+      duration,
+      dayAppointments.map(appointmentToInterval)
+    ).length > 0;
   };
 
   const cancelAppointment = async (id: string) => {
@@ -346,8 +366,8 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {services?.map((service: any) => (
-                          <SelectItem key={service?.$id} value={service?.$id}>
+                        {serviceList.map((service: { $id?: string; name?: string }) => (
+                          <SelectItem key={service?.$id} value={service?.$id || "missing"}>
                             {service?.name}
                           </SelectItem>
                         ))}
@@ -436,11 +456,7 @@ export function PatientAppointments({ patient }: PatientAppointmentsProps) {
                       </FormControl>
                       <SelectContent>
                         {timeSlots?.map((timeSlot: any) => {
-                          const isBooked = isTimeSlotBooked(
-                            timeSlot.id,
-                            form.watch("appointmentDate"),
-                            form.watch("doctorId")
-                          );
+                          const isBooked = isTimeSlotBooked(timeSlot.time);
                           return (
                             <SelectItem
                               key={timeSlot.id}

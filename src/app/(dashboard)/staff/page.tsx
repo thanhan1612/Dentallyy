@@ -2,8 +2,6 @@
 import { PageContainer } from "@/components/PageContainer/page-container";
 import { ModalType } from "@/types/modal";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
-import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import { employeeColumns } from "@/table-setting/columns";
 import { DataTable } from "@/components/Table/table-data";
 import ProtectedLayout from "@/app/(protected)/layout";
@@ -13,7 +11,6 @@ import { generateNextCode } from "@/utils/generate-code";
 import { useModal } from "@/contexts/modal-context";
 
 export default function StaffPage() {
-  const { user } = useAuth();
   const { openModal } = useModal();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);

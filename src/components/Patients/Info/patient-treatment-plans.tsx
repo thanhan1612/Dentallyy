@@ -59,7 +59,6 @@ import { doctorService } from "@/api/doctors";
 import { formatDateToDisplay, isPastDate } from "@/utils/date-utils";
 import { generateNextCode } from "@/utils/generate-code";
 import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
-import { ID } from "appwrite";
 import { getRoleFromLabels } from "@/utils/role-from-label";
 import { useAuth } from "@/contexts/AuthContext";
 

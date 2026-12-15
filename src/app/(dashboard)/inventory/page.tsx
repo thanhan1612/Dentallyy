@@ -6,7 +6,6 @@ import { inventoryColumns } from "@/table-setting/columns";
 import { inventoryService } from "@/api/inventory";
 import { useQuery } from "@tanstack/react-query";
 import { INVENTORY_CATEGORIES } from "@/constants/categories";
-import { LoadingScreen } from "@/components/LoadingScreen/loading-screen";
 import ProtectedLayout from "@/app/(protected)/layout";
 import { useState } from "react";
 import { useDebounce } from "@/hooks/use-debounce";

@@ -23,7 +23,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import { CalendarIcon } from "lucide-react";
-import { formatDateToDisplay, isPastDate } from "@/utils/date-utils";
+import { formatDateToDisplay } from "@/utils/date-utils";
 import { useModal } from "@/contexts/modal-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { paymentService } from "@/api/payment";

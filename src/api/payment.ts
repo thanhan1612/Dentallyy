@@ -1,5 +1,6 @@
 import { ID, Query } from "appwrite";
 import { database } from "@/appwrite-config/appwrite.config";
+import { countedDocuments } from "@/lib/lists/counted-documents";
 
 export const paymentService = {
   // getPaymentById: async (id: string) => {
@@ -64,7 +65,7 @@ export const paymentService = {
     status?: string
   ) => {
     try {
-      let queries = [Query.limit(limit || 20), Query.offset(offset || 0), Query.orderDesc("$createdAt")];
+      const queries = [Query.limit(limit || 20), Query.offset(offset || 0), Query.orderDesc("$createdAt")];
 
       if (search) {
         queries.push(
@@ -92,16 +93,10 @@ export const paymentService = {
         paymentService.getHighestPaymentCode()
       ]);
 
-      return {
-        data: documentsResponse.documents,
-        total: highestCode
-      };
+      return countedDocuments(documentsResponse.documents, documentsResponse.total, highestCode);
     } catch (error) {
       console.error("Error fetching payment documents:", error);
-      return {
-        data: [],
-        total: 0
-      };
+      return countedDocuments([], 0, 0);
     }
   },
   getTotalPaymentDocuments: async (
@@ -113,7 +108,7 @@ export const paymentService = {
 ) => {
   try {
     // Build base queries for filtering (without limit/offset for counting)
-    let baseQueries = [Query.orderDesc("$createdAt")];
+    const baseQueries = [Query.orderDesc("$createdAt")];
 
     if (search) {
       baseQueries.push(
