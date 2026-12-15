@@ -109,7 +109,9 @@ export function DashboardSidebar() {
 
   // Map labels to roles
 
-  const userRole = user?.labels ? getRoleFromLabels(user.labels) : user?.[0]?.role;
+  const userRole: UserRole = user?.labels
+    ? getRoleFromLabels(user.labels)
+    : ((user?.[0]?.role as UserRole | undefined) ?? "staff");
 
   const filteredMenuItems = menuItems.filter(item => 
     item.roles.includes(userRole)

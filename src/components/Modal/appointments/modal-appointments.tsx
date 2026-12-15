@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
@@ -27,6 +27,12 @@ import { getRoleFromLabels } from "@/utils/role-from-label";
 import { PatientSection } from "./components/PatientSection";
 import { AppointmentSection } from "./components/AppointmentSection";
 import { ConfirmationSection } from "./components/ConfirmationSection";
+import {
+  appointmentToInterval,
+  DEFAULT_APPOINTMENT_MINUTES,
+  findConflictingAppointments,
+} from "@/lib/appointments/overlap";
+import { requestServerConflictCheck } from "@/lib/appointments/request-conflict-check";
 
 export const timeSlots = [
   { id: "1", time: "08:00" },
@@ -44,14 +50,10 @@ export function AppointmentCreateForm() {
   const [selectedDoctor, setSelectedDoctor] = useState<any>(null);
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
   const [selectedBranch, setSelectedBranch] = useState<any>(null);
-  const [suggestedTimes, setSuggestedTimes] = useState<
-    { time: string; isBooked: boolean; id: string }[]
-  >([]);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<{
     id: string;
     time: string;
   } | null>(null);
-  const [bookedTimes, setBookedTimes] = useState<Set<string>>(new Set());
   const { closeModal, modalData } = useModal();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
@@ -151,14 +153,7 @@ export function AppointmentCreateForm() {
   const useGetServices = () => {
     return useQuery({
       queryKey: ["service-documents"],
-      queryFn: () => serviceService.getServiceDocuments(),
-    });
-  };
-
-  const useGetAppointments = () => {
-    return useQuery({
-      queryKey: ["appointment-documents"],
-      queryFn: () => appointmentService.fetchAppointmentDocuments(),
+      queryFn: () => serviceService.getServiceDocuments(undefined, 100),
     });
   };
 
@@ -166,14 +161,11 @@ export function AppointmentCreateForm() {
   const { data: branches, isLoading: isLoadingBranches } = useGetBranches();
   const { data: doctors, isLoading: isLoadingDoctors } = useGetDoctors();
   const { data: services, isLoading: isLoadingServices } = useGetServices();
-  const { data: appointments, isLoading: isLoadingAppointments } =
-    useGetAppointments();
 
   const isLoading =
     isLoadingBranches ||
     isLoadingDoctors ||
-    isLoadingServices ||
-    isLoadingAppointments;
+    isLoadingServices;
 
   const isEditMode = !!modalData?.appointmentId;
   const title = isEditMode ? "Chỉnh Sửa Lịch Hẹn" : "Tạo Lịch Hẹn Mới";
@@ -199,59 +191,43 @@ export function AppointmentCreateForm() {
   const selectedTime = form.watch("time");
   const selectedServiceId = form.watch("serviceId");
   const selectedDoctorId = form.watch("doctorId");
+  const scheduleDate = selectedDate ? dayjs(selectedDate).format("YYYY-MM-DD") : "";
 
-  // Watch for changes in date, doctor, or service to update suggested times
-  useEffect(() => {
-    if (selectedService?.duration) {
-      generateSuggestedTimes(parseInt(selectedService.duration));
-    }
-  }, [selectedDate, selectedDoctorId, selectedService, bookedTimes]);
+  const serviceList = Array.isArray(services) ? services : services?.data ?? [];
 
-  // Generate suggested times based on service duration and doctor availability
-  const generateSuggestedTimes = useCallback((duration: number) => {
-    // Only generate times if we have all required selections
-    if (!selectedDate || !selectedDoctorId || !selectedServiceId) {
-      setSuggestedTimes([]);
-      return;
-    }
+  const { data: dayAppointments = [] } = useQuery({
+    queryKey: ["appointment-conflicts", selectedDoctorId, scheduleDate],
+    queryFn: () => appointmentService.fetchAppointmentsForSchedule(selectedDoctorId, scheduleDate),
+    enabled: Boolean(selectedDoctorId && scheduleDate),
+  });
 
+  const selectedDuration = Number(selectedService?.duration) || DEFAULT_APPOINTMENT_MINUTES;
+
+  const suggestedTimes = useMemo(() => {
+    if (!selectedDate || !selectedDoctorId || !selectedServiceId) return [];
+    const intervals = dayAppointments.map(appointmentToInterval);
     const now = new Date();
-    const isToday = dayjs(selectedDate).isSame(dayjs(now), "day");
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-
-    //Get all time slots
-    const allTimeSlots = timeSlots?.map((time: any) => {
-      const timeStr = time?.time;
+    const isToday = dayjs(selectedDate).isSame(now, "day");
+    return timeSlots.map((slot) => {
       let isPastTime = false;
-
-      if (isToday && timeStr) {
-        const [hours, minutes] = timeStr.split(":").map(Number);
-        // Check if the time slot is in the past
-        isPastTime =
-          hours < currentHour ||
-          (hours === currentHour && minutes <= currentMinute);
+      if (isToday) {
+        const [hours, minutes] = slot.time.split(":").map(Number);
+        isPastTime = hours < now.getHours() || (hours === now.getHours() && minutes <= now.getMinutes());
       }
-
-      return {
-        id: time.id,
-        time: timeStr,
-        isBooked: bookedTimes.has(timeStr) || isPastTime,
-      };
+      const conflict = findConflictingAppointments(slot.time, selectedDuration, intervals);
+      return { id: slot.id, time: slot.time, isBooked: conflict.length > 0 || isPastTime };
     });
-
-    setSuggestedTimes(allTimeSlots);
-  }, [selectedDate, selectedDoctorId, selectedServiceId, bookedTimes]);
+  }, [selectedDate, selectedDoctorId, selectedServiceId, selectedDuration, dayAppointments]);
 
   // Update selected service when serviceId changes
   const onServiceChange = useCallback((serviceId: string) => {
-    const service = services?.find((s: any) => s?.$id === serviceId);
+    const service = serviceList.find((s: { $id?: string }) => s?.$id === serviceId);
     setSelectedService(service);
     form.setValue("serviceId", serviceId);
     // Reset time selection when service changes
     setSelectedTimeSlot(null);
     form.setValue("time", "");
-  }, [services, form]);
+  }, [serviceList, form]);
 
   // Update selected doctor when doctorId changes
   const onDoctorChange = useCallback((doctorId: string) => {
@@ -263,41 +239,14 @@ export function AppointmentCreateForm() {
     form.setValue("time", "");
   }, [doctors, form]);
 
-  // Update selected patient when patientId changes
-  const onPatientChange = useCallback((patientId: string) => {
-    const patient = patients?.data?.find((p: any) => p?.$id === patientId);
-    setSelectedPatient(patient);
-    form.setValue("patientId", patientId);
-  }, [patients, form]);
-
-  // Update booked times when date or doctor changes
   useEffect(() => {
-    if (selectedDate && selectedDoctorId) {
-      const dateStr = dayjs(selectedDate).format("YYYY-MM-DD");
-      const bookedSlots = new Set<string>();
-
-      // Get all appointments for the selected date and doctor
-      appointments?.data?.forEach((appointment: any) => {
-        if (!appointment?.appointment_date) return;
-        const appointmentDateStr = appointment?.appointment_date;
-        const appointmentDate = dayjs(appointmentDateStr).format("YYYY-MM-DD");
-        if (
-          appointmentDate === dateStr &&
-          appointment?.staffManagement?.$id === selectedDoctorId
-        ) {
-          if (appointment?.appointment_time_range) {
-            bookedSlots.add(appointment?.appointment_time_range);
-          }
-        }
-      });
-      setBookedTimes(bookedSlots);
-      // Reset time selection if current selected time is now booked
-      if (selectedTimeSlot && bookedSlots.has(selectedTimeSlot.time)) {
-        setSelectedTimeSlot(null);
-        form.setValue("time", "");
-      }
+    if (!selectedTimeSlot) return;
+    const slot = suggestedTimes.find((item) => item.time === selectedTimeSlot.time);
+    if (slot?.isBooked) {
+      setSelectedTimeSlot(null);
+      form.setValue("time", "");
     }
-  }, [selectedDate, selectedDoctorId, modalData, appointments, selectedTimeSlot, form]);
+  }, [suggestedTimes, selectedTimeSlot, form]);
 
   // Update selected branch when branchId changes
   const onBranchChange = useCallback((branchId: string) => {
@@ -328,15 +277,44 @@ export function AppointmentCreateForm() {
       }
 
       let patientId = data.patientId;
+      const dateStr = dayjs(data.date).format("YYYY-MM-DD");
+      const duration = Number(selectedService?.duration) || DEFAULT_APPOINTMENT_MINUTES;
+      const freshAppointments = await appointmentService.fetchAppointmentsForSchedule(
+        data.doctorId,
+        dateStr
+      );
+      const localConflict = findConflictingAppointments(
+        selectedTimeSlot.time,
+        duration,
+        freshAppointments.map(appointmentToInterval)
+      );
+      if (localConflict.length > 0) {
+        form.setError("time", {
+          type: "manual",
+          message: "Khung giờ này trùng lịch hẹn khác của bác sĩ.",
+        });
+        return;
+      }
+      const serverCheck = await requestServerConflictCheck({
+        doctorId: data.doctorId,
+        date: dateStr,
+        time: selectedTimeSlot.time,
+        durationMinutes: duration,
+      });
+      if (serverCheck === "conflict") {
+        form.setError("time", {
+          type: "manual",
+          message: "Khung giờ này trùng lịch hẹn khác của bác sĩ.",
+        });
+        return;
+      }
 
       // If it's a new patient, create patient first
       if (data.patientType === "new") {
-        // Generate new patient code
-        const patientCodes = patients?.total
         const newPatientCode = generateNextCode({
           prefix: "P",
           length: 3,
-          existingCodes: [patientCodes?.toString() || ""],
+          existingCodes: [String(patients?.highestCode ?? 0)],
         });
 
         // Create new patient
@@ -354,11 +332,9 @@ export function AppointmentCreateForm() {
         patientId = patientResponse?.$id;
       }
 
-      // Generate appointment code
+      const existingAppointments = await appointmentService.fetchAppointmentDocuments(undefined, 200);
       const appointmentCodes =
-        appointments?.data?.map(
-          (appointment: any) => appointment?.appointment_code
-        ) || [];
+        existingAppointments?.data?.map((appointment) => String(appointment.appointment_code ?? "")) || [];
       const appointmentCode = generateNextCode({
         prefix: "APP",
         length: 2,
@@ -420,7 +396,7 @@ export function AppointmentCreateForm() {
             form={form}
             branches={branches || []}
             doctors={doctors || []}
-            services={services || []}
+            services={serviceList}
             selectedDoctor={selectedDoctor}
             selectedService={selectedService}
             selectedTimeSlot={selectedTimeSlot}

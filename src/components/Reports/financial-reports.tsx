@@ -74,13 +74,6 @@ const tabs = [
   { label: "Lợi nhuận", value: "profit" },
 ];
 
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(value);
-};
-
 export function FinancialReports() {
   return (
     <CardReports

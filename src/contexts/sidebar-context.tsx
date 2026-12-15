@@ -1,7 +1,6 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
-import { usePathname } from "next/navigation"
 import { useIsMobile } from "@/hooks/use-mobile"
 
 interface SidebarContextType {
@@ -16,7 +15,6 @@ const SidebarContext = createContext<SidebarContextType | undefined>(undefined)
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(true)
   const isMobile = useIsMobile()
-  const pathname = usePathname()
 
   // Auto close sidebar when switching to mobile
   useEffect(() => {

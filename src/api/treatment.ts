@@ -1,5 +1,6 @@
 import { database } from "@/appwrite-config/appwrite.config";
 import { ID, Query } from "appwrite";
+import { countedDocuments } from "@/lib/lists/counted-documents";
 
 export const treatmentService = {
   getTreatmentsByPatientId: async (id: string) => {
@@ -64,7 +65,7 @@ export const treatmentService = {
     status?: string
   ) => {
     try {
-      let queries = [Query.limit(limit || 20), Query.offset(offset || 0), Query.orderDesc("$createdAt")];
+      const queries = [Query.limit(limit || 20), Query.offset(offset || 0), Query.orderDesc("$createdAt")];
       if (search) {
         queries.push(
           Query.or([
@@ -90,16 +91,10 @@ export const treatmentService = {
         treatmentService.getHighestTreatmentCode()
       ]);
 
-      return {
-        data: documentsResponse.documents,
-        total: highestCode
-      };
+      return countedDocuments(documentsResponse.documents, documentsResponse.total, highestCode);
     } catch (error) {
       console.error("Error fetching treatment documents:", error);
-      return {
-        data: [],
-        total: 0
-      };
+      return countedDocuments([], 0, 0);
     }
   },
 };

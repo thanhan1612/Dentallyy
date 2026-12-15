@@ -29,7 +29,7 @@ export default function ModalEmployee() {
     },
   ];
 
-  function handleAccountSubmit(values: any) {
+  function handleAccountSubmit(_values: unknown) {
     setCurrentStep(1);
   }
 
@@ -37,7 +37,7 @@ export default function ModalEmployee() {
     setCurrentStep(0);
   }
 
-  function handlePersonalInfoSubmit(values: any) {
+  function handlePersonalInfoSubmit(_values: unknown) {
     setCurrentStep(0);
   }
 

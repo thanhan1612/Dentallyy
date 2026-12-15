@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense } from "react"
-import { notFound, useParams } from "next/navigation"
+import { useParams } from "next/navigation"
 import { PatientProfile } from "@/components/Patients/Info/patient-profile"
 import { PatientTreatmentPlans } from "@/components/Patients/Info/patient-treatment-plans"
 import { PatientAppointments } from "@/components/Patients/Info/patient-appointment"

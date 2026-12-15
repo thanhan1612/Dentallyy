@@ -25,7 +25,7 @@ interface DataTablePaginationProps<TData> {
 }
 
 export function DataTablePagination<TData>({
-  table,
+  table: _table,
   onPageChange,
   onLimitChange,
   page = 1,

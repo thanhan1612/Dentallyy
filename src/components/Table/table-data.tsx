@@ -73,7 +73,7 @@ export function DataTable<TData, TValue>({
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [status, setStatus] = useState(defaultStatus);
+  const [, setStatus] = useState(defaultStatus);
   const { openModal } = useModal();
 
   const handleStatusChange = (newStatus: string) => {

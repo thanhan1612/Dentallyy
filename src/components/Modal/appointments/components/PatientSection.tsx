@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,6 @@ export function PatientSection({
   form,
   allPatients,
   hasMore,
-  isLoadingMore,
   searchQuery,
   setSearchQuery,
   fetchMorePatients,

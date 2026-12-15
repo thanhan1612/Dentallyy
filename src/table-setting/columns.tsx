@@ -2,20 +2,43 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import { TableActions } from "@/components/Table/table-actions";
-import { usePatientTableActions } from "@/table-setting/action-patient-table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAppointmentTableActions } from "./action-appointment-table";
-import { useAuth } from "@/contexts/AuthContext";
 import { useTreatmentTableActions } from "./action-treatment-table";
 import { formatDateToDisplay } from "@/utils/date-utils";
 import ageCalculate from "@/utils/age-calculate";
 import { usePaymentTableActions } from "./action-payment-table";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useInventoryTableActions } from "./action-inventory-table";
 import { Package, PenTool, Pill, Stethoscope } from "lucide-react";
 import { useServiceTableActions } from "./action-service-table";
-import { getActionStaffTable } from "./action-staff-table";
+import { StaffRowActions } from "./action-staff-table";
 import { getStatusText } from "@/utils/status-text";
+
+function AppointmentRowActions({ data }: { data: { $id?: string } }) {
+  const actions = useAppointmentTableActions();
+  return <TableActions data={data} actions={actions} />;
+}
+
+function TreatmentRowActions({ data }: { data: { $id?: string } }) {
+  const actions = useTreatmentTableActions();
+  return <TableActions data={data} actions={actions} />;
+}
+
+function PaymentRowActions({ data }: { data: { $id?: string } }) {
+  const actions = usePaymentTableActions();
+  return <TableActions data={data} actions={actions} />;
+}
+
+function InventoryRowActions({ data }: { data: { $id?: string } }) {
+  const actions = useInventoryTableActions();
+  return <TableActions data={data} actions={actions} />;
+}
+
+function ServiceRowActions({ data }: { data: { $id?: string } }) {
+  const actions = useServiceTableActions();
+  return <TableActions data={data} actions={actions} />;
+}
 export const patientColumns: ColumnDef<any>[] = [
   {
     accessorKey: "patient_code",
@@ -200,10 +223,7 @@ export const getAppointmentColumns = (): ColumnDef<any>[] => [
   {
     id: "actions",
     header: "Hành Động",
-    cell: ({ row }) => {
-      const actions = useAppointmentTableActions();
-      return <TableActions data={row.original} actions={actions} />;
-    },
+    cell: ({ row }) => <AppointmentRowActions data={row.original} />,
     meta: {
       className: "w-[100px]",
     },
@@ -306,10 +326,7 @@ export const treatmentColumns: ColumnDef<any>[] = [
   {
     id: "actions",
     header: "Hành Động",
-    cell: ({ row }) => {
-      const actions = useTreatmentTableActions();
-      return <TableActions data={row.original} actions={actions} />;
-    },
+    cell: ({ row }) => <TreatmentRowActions data={row.original} />,
     meta: {
       className: "w-[100px]",
     },
@@ -329,16 +346,12 @@ export const paymentColumns: ColumnDef<any>[] = [
     header: "Bệnh Nhân",
     cell: ({ row }) => {
       const info = row.original;
-      const router = useRouter();
+      const patientId = info?.patient?.$id || info?.patients?.$id;
+      if (!patientId) return <span>{info?.patients?.name}</span>;
       return (
-        <div
-          className="cursor-pointer hover:text-primary"
-          onClick={() =>
-            router.push(`/patients/${info?.patient?.$id}/personal-info`)
-          }
-        >
+        <Link href={`/patients/${patientId}/personal-info`} className="cursor-pointer hover:text-primary">
           <span>{info?.patients?.name}</span>
-        </div>
+        </Link>
       );
     },
     meta: {
@@ -350,14 +363,11 @@ export const paymentColumns: ColumnDef<any>[] = [
     header: "Điều Trị",
     cell: ({ row }) => {
       const info = row.original;
-      const router = useRouter();
+      if (!info?.treatment_id) return <span>{info?.treatment_name}</span>;
       return (
-        <div
-          className="cursor-pointer hover:text-primary"
-          onClick={() => router.push(`/treatments/${info?.treatment_id}`)}
-        >
+        <Link href={`/treatments/${info.treatment_id}`} className="cursor-pointer hover:text-primary">
           <span>{info?.treatment_name}</span>
-        </div>
+        </Link>
       );
     },
     meta: {
@@ -444,10 +454,7 @@ export const paymentColumns: ColumnDef<any>[] = [
   {
     id: "actions",
     header: "Hành Động",
-    cell: ({ row }) => {
-      const actions = usePaymentTableActions();
-      return <TableActions data={row.original} actions={actions} />;
-    },
+    cell: ({ row }) => <PaymentRowActions data={row.original} />,
     meta: {
       className: "w-[100px]",
     },
@@ -519,10 +526,7 @@ export const inventoryColumns: ColumnDef<any>[] = [
   {
     id: "actions",
     header: "Thao tác",
-    cell: ({ row }) => {
-      const actions = useInventoryTableActions();
-      return <TableActions data={row.original} actions={actions} />;
-    },
+    cell: ({ row }) => <InventoryRowActions data={row.original} />,
     meta: {
       className: "w-[200px]",
     },
@@ -569,10 +573,7 @@ export const serviceColumns: ColumnDef<any>[] = [
   {
     id: "actions",
     header: "Hành Động",
-    cell: ({ row }) => {
-      const actions = useServiceTableActions();
-      return <TableActions data={row.original} actions={actions} />;
-    },
+    cell: ({ row }) => <ServiceRowActions data={row.original} />,
     meta: {
       className: "w-[20px]",
     },
@@ -684,8 +685,7 @@ export const employeeColumns: ColumnDef<any>[] = [
       className: "w-[120px]",
     },
     cell: ({ row }) => {
-      const actions = getActionStaffTable();
-      return <TableActions data={row.original} actions={actions} />;
+      return <StaffRowActions data={row.original} />;
     },
   },
 ];
@@ -723,27 +723,18 @@ export const dashboardRecentAppointmentColumns: ColumnDef<any>[] = [
   {
     accessorKey: "actions",
     header: "Hành động",
-    cell: () => {
-      const router = useRouter();
-      return (
-        <div
-          className="cursor-pointer"
-          onClick={() => {
-            router.push(`/appointments`);
-          }}
-        >
-          Chi tiết
-        </div>
-      );
-    },
+    cell: ({ row }) => (
+      <Link href={`/appointments/${row.original?.$id}`} className="cursor-pointer text-primary">
+        Chi tiết
+      </Link>
+    ),
   },
 ];
 
 function getLatestStatus(treatments: any[]) {
   if (!treatments || treatments.length === 0)
     return { display: "Mới", raw: undefined };
-  
-  const now = new Date();
+
   const sorted = [...treatments].sort((a, b) => {
     const dateA = new Date(a?.start_date);
     const dateB = new Date(b?.start_date);

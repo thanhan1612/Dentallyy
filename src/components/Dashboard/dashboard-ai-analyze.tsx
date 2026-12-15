@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -19,7 +18,6 @@ interface DashboardAiInsightsProps {
 }
 
 export function DashboardAiInsights({ data, isLoading, isError }: DashboardAiInsightsProps) {
-  const [activeTab, setActiveTab] = useState("predictions")
   const text = (value?: string) =>
     isLoading ? "Đang phân tích dữ liệu..." : isError || !value ? "Không thể tải phân tích AI. Vui lòng thử lại sau." : value
 

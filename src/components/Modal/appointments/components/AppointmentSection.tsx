@@ -26,7 +26,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CalendarIcon, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppointmentFormData } from "@/types/appointment";
-import { TIME_SLOTS } from "@/types/appointment";
 import dayjs from "dayjs";
 
 interface Doctor {
@@ -69,8 +68,6 @@ export function AppointmentSection({
   doctors,
   services,
   selectedDoctor,
-  selectedService,
-  selectedTimeSlot,
   selectedBranch,
   setSelectedTimeSlot,
   suggestedTimes,

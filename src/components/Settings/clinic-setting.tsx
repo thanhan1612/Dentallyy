@@ -58,7 +58,7 @@ export function ClinicSettings() {
     defaultValues,
   })
 
-  function onSubmit(data: ClinicFormValues) {
+  function onSubmit(_data: ClinicFormValues) {
     setIsLoading(true)
     // Trong thực tế, gửi dữ liệu đến API
     setTimeout(() => {

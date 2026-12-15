@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
-import { CalendarIcon, X } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,13 +30,11 @@ import { inventoryService } from "@/api/inventory";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { formatDateToDisplay } from "@/utils/date-utils";
-import { useAuth } from "@/contexts/AuthContext";
 import { useModal } from "@/contexts/modal-context";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export function ModalInventory() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   const { closeModal, modalData } = useModal();
   const [isLoading, setIsLoading] = useState(false);
 

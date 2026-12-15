@@ -35,8 +35,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,7 +48,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import dayjs from "dayjs";
-import { patientsService } from "@/api/patients";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { generateNextCode } from "@/utils/generate-code";
 import { prescriptionService } from "@/api/prescription";
@@ -238,7 +235,7 @@ export function RecordPrescriptions({ record }: RecordPrescriptionsProps) {
       };
 
       // Create prescription
-      const response = await prescriptionService.createPatientPrescription(payload, ID.unique());
+      await prescriptionService.createPatientPrescription(payload, ID.unique());
 
       // Update inventory quantities
       for (let i = 0; i < data.medications.length; i++) {

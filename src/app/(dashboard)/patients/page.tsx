@@ -51,6 +51,22 @@ const patientFilterOptions = [
   },
 ];
 
+function PatientActionsCell({
+  row,
+  onView,
+}: {
+  row: Row<any>;
+  onView: (patient: any) => void;
+}) {
+  const { actions, isDeleting } = usePatientTableActions(onView);
+  return (
+    <>
+      {isDeleting && <LoadingScreen />}
+      <TableActions data={row.original} actions={actions} />
+    </>
+  );
+}
+
 export default function PatientsPage() {
   const { openModal } = useModal();
   const { user } = useAuth();
@@ -121,7 +137,7 @@ export default function PatientsPage() {
 
 
   const { data: patientDocuments, isLoading: isLoadingPatientDocuments , refetch: refetchPatientDocuments } = usePatientDocuments();
-  const { data: treatmentDocuments, isLoading: isLoadingTreatmentDocuments, refetch: refetchTreatmentDocuments} = useTreatmentDocuments();
+  const { data: treatmentDocuments, isLoading: isLoadingTreatmentDocuments } = useTreatmentDocuments();
   const getPatientAppointments = useCallback(
     (patientId: string) => {
       const patientAppointments = patientDocuments?.data?.find(
@@ -255,16 +271,9 @@ console.log(patientDocuments)
     if (column.id === "actions") {
       return {
         ...column,
-        cell: ({ row }: { row: Row<any> }) => {
-          const { actions, isDeleting } =
-            usePatientTableActions(handleViewPatient);
-          return (
-            <>
-              {isDeleting && <LoadingScreen />}
-              <TableActions data={row.original} actions={actions} />
-            </>
-          );
-        },
+        cell: ({ row }: { row: Row<any> }) => (
+          <PatientActionsCell row={row} onView={handleViewPatient} />
+        ),
       };
     }
     if (
